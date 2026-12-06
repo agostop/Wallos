@@ -67,8 +67,12 @@ chmod -R 755 /var/www/html/images/uploads/logos
 chown -R www-data:www-data /var/www/html/images/uploads/logos
 
 # Install the scheduled jobs on every start, including existing containers.
-# Removing this crontab disables renewal/cancellation reminders and email queues.
-crontab /etc/cron.d/cronjobs
+# Cloud Scheduler can replace the in-container renewal-notification schedule.
+if [ "${DISABLE_RENEWAL_NOTIFICATION_CRON:-false}" = "true" ]; then
+  sed '/sendnotifications\.php/d' /etc/cron.d/cronjobs | crontab -
+else
+  crontab /etc/cron.d/cronjobs
+fi
 
 # Start both PHP-FPM and Nginx
 echo "Launching php-fpm"

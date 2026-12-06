@@ -122,6 +122,14 @@ See instructions to run Wallos below.
 5. If your web root is not `/var/www/html/` adjust the cronjobs above accordingly.
 6. **Apache only:** the repo ships a `.htaccess` that denies access to `db/` and `.tmp/` and to `*.db` files. Make sure your virtual host has `AllowOverride All` so it is honored, and check that `https://your-host/db/wallos.db` returns 403. Without it the whole database, including password hashes, can be downloaded. NGINX users get the same protection from the shipped `nginx.conf`.
 
+#### HTTP-triggered renewal notifications
+
+To trigger upcoming-payment notifications from Google Cloud Scheduler (or another HTTP scheduler), send a `POST` request to `/api/notifications/trigger.php` with the `X-Wallos-Trigger-Token: <token>` header. Set `WALLOS_NOTIFICATION_TRIGGER_TOKEN` on the Wallos service; the value can also be supplied through `WALLOS_NOTIFICATION_TRIGGER_TOKEN_FILE`. Requests without a configured token or with an invalid token are rejected.
+
+In Cloud Scheduler, use the `POST` method and set the `X-Wallos-Trigger-Token` header to the same token. Store the token as a secret and do not put it in a URL. You can also configure Cloud Scheduler OIDC authentication when the Cloud Run service requires IAM authentication. For Cloud Run deployments using the bundled Docker startup, set `DISABLE_RENEWAL_NOTIFICATION_CRON=true` so the in-container 9:00 cron does not send duplicate reminders. This disables only the renewal-notification cron; the other bundled cron jobs remain unchanged.
+
+The endpoint runs the existing renewal-notification job synchronously and returns its output. Cancellation notifications are a separate job (`sendcancellationnotifications.php`) and are not triggered by this endpoint.
+
 #### Updating
 
 1. Re-download the repo and move the files into the correct folder or do `git pull` (if you used git clone before)

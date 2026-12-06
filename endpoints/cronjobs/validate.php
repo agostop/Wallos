@@ -16,7 +16,9 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
 }
 
 if (php_sapi_name() !== 'cli') {
-    if ($userId !== 1) {
+    $authorizedNotificationTrigger = defined('WALLOS_AUTHORIZED_NOTIFICATION_TRIGGER')
+        && WALLOS_AUTHORIZED_NOTIFICATION_TRIGGER === true;
+    if ($userId !== 1 && !$authorizedNotificationTrigger) {
         die("Unauthorized");
     }
 }
