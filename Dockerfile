@@ -7,10 +7,13 @@ WORKDIR /var/www/html
 # Update packages and install dependencies
 RUN apk upgrade --no-cache && \
     apk add --no-cache dumb-init shadow sqlite-dev libpng libpng-dev libjpeg-turbo libjpeg-turbo-dev freetype freetype-dev curl autoconf libgomp icu-dev icu-data-full 'nginx>=1.30.8' dcron tzdata libzip-dev sqlite libwebp-dev && \
+    docker-php-source extract && \
+    cp /usr/src/php/ext/sqlite3/config0.m4 /usr/src/php/ext/sqlite3/config.m4 && \
     docker-php-ext-install pdo pdo_sqlite sqlite3 calendar && \
     docker-php-ext-enable pdo pdo_sqlite sqlite3 && \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp && \
-    docker-php-ext-install -j$(nproc) gd intl zip
+    docker-php-ext-install -j$(nproc) gd intl zip && \
+    docker-php-source delete
 
 # Copy your PHP application files into the container
 COPY . .
