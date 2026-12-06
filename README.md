@@ -130,6 +130,12 @@ In Cloud Scheduler, use the `POST` method and set the `X-Wallos-Trigger-Token` h
 
 The endpoint runs the existing renewal-notification job synchronously and returns its output. Cancellation notifications are a separate job (`sendcancellationnotifications.php`) and are not triggered by this endpoint.
 
+#### Database persistence on Cloud Run
+
+Cloud Run's local filesystem is ephemeral. To keep SQLite operations off a mounted Cloud Storage directory, mount the storage directory in the container and set `WALLOS_DB_STORAGE_PATH` to the mounted file path, for example `/mnt/wallos-storage/wallos.db`. At startup Wallos copies that database to its local `db/wallos.db` before initialization and migrations. If no stored database exists, Wallos initializes one locally and publishes it after migrations. After a request or cron command modifies or replaces the database, Wallos creates a consistent SQLite snapshot locally and copies it back to the configured path.
+
+This snapshot-copy design is intended for a single Cloud Run instance. Set the service maximum instances to `1`; multiple instances each have their own local SQLite copy and can overwrite one another's updates. For concurrent or horizontally scaled use, use a database service designed for concurrent access rather than a shared SQLite file. The storage mount must already exist and be readable and writable by the container; startup fails if it is misconfigured. Reads do not trigger a storage copy.
+
 #### Updating
 
 1. Re-download the repo and move the files into the correct folder or do `git pull` (if you used git clone before)

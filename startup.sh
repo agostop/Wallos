@@ -49,12 +49,22 @@ shutdown_once() {
 # Handle all common stop signals
 trap 'shutdown_once' SIGTERM SIGINT SIGQUIT
 
+# Restore the database from mounted storage before any process opens it.
+if [ -n "${WALLOS_DB_STORAGE_PATH:-}" ]; then
+  /usr/local/bin/php /var/www/html/endpoints/db/sync_storage.php restore
+fi
+
 # Complete schema changes before serving requests or starting scheduled jobs.
 # Create database if it does not exist
 /usr/local/bin/php /var/www/html/endpoints/cronjobs/createdatabase.php
 
 # Perform any database migrations
 /usr/local/bin/php /var/www/html/endpoints/db/migrate.php
+
+# Save a newly initialized or migrated database before serving requests.
+if [ -n "${WALLOS_DB_STORAGE_PATH:-}" ]; then
+  /usr/local/bin/php /var/www/html/endpoints/db/sync_storage.php persist
+fi
 
 # Change permissions on the database directory
 chmod -R 755 /var/www/html/db/
